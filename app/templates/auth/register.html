@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="auth-eyebrow">New Taxpayer Account</span>
+            <h1>Create Account</h1>
+            <p>Register to access your personal Tax Saving Assistant workspace.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.register') }}" class="form-stack" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.full_name.label(class="form-label") }}
+                {{ form.full_name(class="form-input" + (" is-invalid" if form.full_name.errors else ""), placeholder="Enter your full name", autocomplete="name") }}
+                {% for error in form.full_name.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-input" + (" is-invalid" if form.email.errors else ""), type="email", placeholder="name@example.com", autocomplete="email") }}
+                {% for error in form.email.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.password.label(class="form-label") }}
+                <div class="password-field">
+                    {{ form.password(class="form-input" + (" is-invalid" if form.password.errors else ""), placeholder="Create a strong password", autocomplete="new-password") }}
+                    <button type="button" class="password-toggle" data-toggle-password aria-label="Show password">Show</button>
+                </div>
+                <span class="field-hint">Use at least 8 characters with uppercase, lowercase, a number, and a special character.</span>
+                {% for error in form.password.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.confirm_password.label(class="form-label") }}
+                <div class="password-field">
+                    {{ form.confirm_password(class="form-input" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Re-enter your password", autocomplete="new-password") }}
+                    <button type="button" class="password-toggle" data-toggle-password aria-label="Show password">Show</button>
+                </div>
+                {% for error in form.confirm_password.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            {{ form.submit(class="btn btn-primary btn-block") }}
+        </form>
+
+        <p class="auth-footer">
+            Already have an account?
+            <a href="{{ url_for('auth.login') }}" class="text-link">Login here</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

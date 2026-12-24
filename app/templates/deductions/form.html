@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Update' if is_edit else 'Enter' }} Tax Deductions | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-flex">
+    <div>
+        <span class="eyebrow eyebrow-light">FY 2025&ndash;26 &middot; Deductions &amp; Exemptions</span>
+        <h1>{{ 'Update' if is_edit else 'Enter' }} Tax Deductions</h1>
+        <p>Enter your eligible investments, insurance, NPS, home loan, and HRA details. Caps and regime rules are enforced automatically.</p>
+    </div>
+    <a href="{{ url_for('deductions.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+</section>
+
+<form method="post" action="{{ url_for('deductions.manage') }}" class="deduction-form-stack" novalidate>
+    {{ form.hidden_tag() }}
+    {{ form.financial_year(class="sr-only") }}
+
+    <!-- Section 80C -->
+    <section class="panel-card">
+        <div class="ded-section-head">
+            <div>
+                <h2 class="panel-title-plain">Section 80C &ndash; Qualifying Investments</h2>
+                <p class="section-note-tight">Combined limit of &#8377;1,50,000 across 80C, 80CCC, and employee NPS 80CCD(1) (Old Regime only).</p>
+            </div>
+            <span class="status-pill status-pending">Old Regime Only</span>
+        </div>
+        <div class="form-grid-2">
+            {% for field in [
+                form.ppf_80c,
+                form.epf_80c,
+                form.elss_80c,
+                form.lic_80c,
+                form.tuition_fees_80c,
+                form.home_loan_principal_80c,
+                form.other_80c
+            ] %}
+            <div class="form-group {% if field.name == 'other_80c' %}form-group-full{% endif %}">
+                {{ field.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ field(class="form-input currency-input" + (" is-invalid" if field.errors else ""), type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+                {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Section 80D -->
+    <section class="panel-card">
+        <div class="ded-section-head">
+            <div>
+                <h2 class="panel-title-plain">Section 80D &ndash; Health Insurance</h2>
+                <p class="section-note-tight">Limits: &#8377;25,000 (&#8377;50,000 senior) for self/family and separately for parents. Preventive check-up max &#8377;5,000 overall.</p>
+            </div>
+            <span class="status-pill status-pending">Old Regime Only</span>
+        </div>
+        <div class="form-grid-2">
+            {% for field in [
+                form.health_ins_self_spouse,
+                form.health_ins_children,
+                form.health_ins_parents,
+                form.preventive_checkup_self_family,
+                form.preventive_checkup_parents
+            ] %}
+            <div class="form-group">
+                {{ field.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ field(class="form-input currency-input" + (" is-invalid" if field.errors else ""), type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+                {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="form-group checkbox-stack">
+                <label class="checkbox-row">{{ form.self_or_spouse_senior(class="checkbox-input") }}<span>Self or spouse is a senior citizen (60+)</span></label>
+                <label class="checkbox-row">{{ form.parents_senior(class="checkbox-input") }}<span>Parents are senior citizens (60+)</span></label>
+                <label class="checkbox-row">{{ form.health_ins_paid_non_cash(class="checkbox-input") }}<span>Insurance premiums paid via non-cash mode</span></label>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 80CCD (NPS) -->
+    <section class="panel-card">
+        <div class="ded-section-head">
+            <div>
+                <h2 class="panel-title-plain">Section 80CCD &ndash; National Pension System (NPS)</h2>
+                <p class="section-note-tight">Employer NPS under 80CCD(2) is eligible under both Old and New Regimes (up to 14% of Basic + DA under New Regime).</p>
+            </div>
+            <span class="status-pill status-ready">80CCD(2): Both Regimes</span>
+        </div>
+        <div class="form-grid-2">
+            {% for field in [form.nps_employee_80ccd_1, form.nps_voluntary_80ccd_1b, form.nps_employer_80ccd_2] %}
+            <div class="form-group">
+                {{ field.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ field(class="form-input currency-input" + (" is-invalid" if field.errors else ""), type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+                {% if field.description %}<span class="field-hint">{{ field.description }}</span>{% endif %}
+                {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="form-group checkbox-stack">
+                <label class="checkbox-row">{{ form.is_govt_employee(class="checkbox-input") }}<span>Central / State Government Employee (14% Old Regime 80CCD(2) limit)</span></label>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 24(b) & House Property -->
+    <section class="panel-card">
+        <div class="ded-section-head">
+            <div>
+                <h2 class="panel-title-plain">Section 24(b) &ndash; Home Loan Interest &amp; House Property</h2>
+                <p class="section-note-tight">Self-occupied cap depends on loan purpose, sanction date, and 5-year completion. Let-out property applies 30% Section 24(a) deduction on NAV.</p>
+            </div>
+            <span class="status-pill status-pending">Loss Set-Off: Old Regime</span>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group">
+                {{ form.hp_property_type.label(class="form-label") }}
+                {{ form.hp_property_type(class="form-input") }}
+            </div>
+            <div class="form-group">
+                {{ form.home_loan_interest.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.home_loan_interest(class="form-input currency-input" + (" is-invalid" if form.home_loan_interest.errors else ""), type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+                {% for error in form.home_loan_interest.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.home_loan_purpose.label(class="form-label") }}
+                {{ form.home_loan_purpose(class="form-input") }}
+            </div>
+            <div class="form-group">
+                {{ form.home_loan_sanction_date.label(class="form-label") }}
+                {{ form.home_loan_sanction_date(class="form-input" + (" is-invalid" if form.home_loan_sanction_date.errors else ""), type="date") }}
+                {% for error in form.home_loan_sanction_date.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.hp_annual_rent_received.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.hp_annual_rent_received(class="form-input currency-input", type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+                <span class="field-hint">Only applicable if Property Type is Let-Out.</span>
+            </div>
+            <div class="form-group">
+                {{ form.hp_municipal_taxes_paid.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.hp_municipal_taxes_paid(class="form-input currency-input", type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+            </div>
+            <div class="form-group form-group-full">
+                <label class="checkbox-row">{{ form.property_completed_within_5y(class="checkbox-input") }}<span>Property acquisition/construction completed within 5 years of loan end (self-occupied)</span></label>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section 10(13A) HRA -->
+    <section class="panel-card">
+        <div class="ded-section-head">
+            <div>
+                <h2 class="panel-title-plain">Section 10(13A) &ndash; House Rent Allowance (HRA)</h2>
+                <p class="section-note-tight">Least of: Actual HRA, Rent paid minus 10% of Basic+DA, or 50% (Metro) / 40% (Non-Metro) of Basic+DA.</p>
+            </div>
+            <span class="status-pill status-pending">Old Regime Only</span>
+        </div>
+        <div class="form-grid-2">
+            {% for field in [form.hra_basic_salary, form.hra_dearness_allowance, form.hra_received, form.hra_rent_paid] %}
+            <div class="form-group">
+                {{ field.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ field(class="form-input currency-input" + (" is-invalid" if field.errors else ""), type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+                {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+            {% endfor %}
+            <div class="form-group form-group-full">
+                {{ form.hra_city_type.label(class="form-label") }}
+                {{ form.hra_city_type(class="form-input") }}
+            </div>
+        </div>
+    </section>
+
+    <!-- Other Deductions -->
+    <section class="panel-card">
+        <div class="ded-section-head">
+            <div>
+                <h2 class="panel-title-plain">Other Chapter VI-A Deductions</h2>
+                <p class="section-note-tight">Section 80E, 80G (cash &gt; &#8377;2,000 disallowed), mutually exclusive 80TTA/80TTB, and 80U/80DD disability deductions.</p>
+            </div>
+            <span class="status-pill status-pending">Old Regime Only</span>
+        </div>
+        <div class="form-grid-2">
+            <div class="form-group">
+                {{ form.edu_loan_interest_80e.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.edu_loan_interest_80e(class="form-input currency-input", type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+            </div>
+            <div class="form-group">
+                {{ form.donation_80g_amount.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.donation_80g_amount(class="form-input currency-input", type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+            </div>
+            <div class="form-group">
+                {{ form.donation_80g_category.label(class="form-label") }}
+                {{ form.donation_80g_category(class="form-input") }}
+            </div>
+            <div class="form-group checkbox-stack">
+                <label class="checkbox-row">{{ form.donation_80g_non_cash(class="checkbox-input") }}<span>Donation paid via non-cash mode (required if &gt; &#8377;2,000)</span></label>
+            </div>
+            <div class="form-group">
+                {{ form.savings_interest_80tta.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.savings_interest_80tta(class="form-input currency-input", type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+            </div>
+            <div class="form-group">
+                {{ form.senior_fd_interest_80ttb.label(class="form-label") }}
+                <div class="currency-input-wrap">
+                    <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                    {{ form.senior_fd_interest_80ttb(class="form-input currency-input", type="number", step="0.01", min="0", inputmode="decimal") }}
+                </div>
+            </div>
+            <div class="form-group">
+                {{ form.disability_80u_level.label(class="form-label") }}
+                {{ form.disability_80u_level(class="form-input") }}
+            </div>
+            <div class="form-group">
+                {{ form.dependent_disability_80dd_level.label(class="form-label") }}
+                {{ form.dependent_disability_80dd_level(class="form-input") }}
+            </div>
+        </div>
+    </section>
+
+    <div class="form-action-bar">
+        <a href="{{ url_for('deductions.dashboard') }}" class="btn btn-secondary">Cancel</a>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-sky">{{ 'Update Deductions' if is_edit else 'Save Deductions' }}</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

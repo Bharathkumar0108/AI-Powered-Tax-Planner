@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Tax-Saving Analytics | Tax Saving Assistant{% endblock %}
+{% block content %}
+{% include "reports/_header.html" %}
+
+{% if not analytics %}
+<section class="status-panel">
+    <div><h3>Income Details Required</h3><p class="status-subtitle">Save your FY 2025&ndash;26 income details to analyze tax-saving scenarios.</p></div>
+    <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+</section>
+{% else %}
+{% set opt = analytics.optimisation %}
+{% set comp = analytics.comparison %}
+<div class="summary-kpis section">
+    <div class="kpi-card"><span class="kpi-label">Actual Tax Payable (Old)</span><span class="kpi-value">{{ opt.baseline_old_tax | format_inr }}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Actual Tax Payable (New)</span><span class="kpi-value">{{ opt.baseline_new_tax | format_inr }}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Existing Rebate/Relief (Old)</span><span class="kpi-value">{{ (comp.old_regime.rebate_87a + comp.old_regime.total_marginal_relief) | format_inr }}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Existing Rebate/Relief (New)</span><span class="kpi-value">{{ (comp.new_regime.rebate_87a + comp.new_regime.total_marginal_relief) | format_inr }}</span></div>
+</div>
+
+{% if opt.scenarios %}
+<section class="panel-card section">
+    <h2 class="panel-title">Current Tax vs Simulated Tax After Additional Qualifying Contributions</h2>
+    <div class="chart-box"><canvas id="savingsScenarioChart"></canvas></div>
+    <p class="chart-fallback is-hidden field-hint">Charts unavailable offline &mdash; exact figures are shown in the table below.</p>
+    <script type="application/json" id="savingsChartData">{{ analytics.savings_chart_data | tojson }}</script>
+</section>
+
+<section class="panel-card section">
+    <h2 class="panel-title">Potential Scenario Savings (Not Guaranteed)</h2>
+    <div class="table-scroll">
+        <table class="amount-table">
+            <thead>
+                <tr>
+                    <th>Opportunity</th>
+                    <th>Regime</th>
+                    <th class="text-right">Additional Amount</th>
+                    <th class="text-right">Current Tax</th>
+                    <th class="text-right">Simulated Tax</th>
+                    <th class="text-right">Est. Reduction</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in opt.scenarios %}
+                <tr>
+                    <th>{{ s.section }} &mdash; {{ s.title }}</th>
+                    <td>{{ s.regime | upper }}</td>
+                    <td>{{ s.additional_amount | format_inr }}</td>
+                    <td>{{ s.current_tax | format_inr }}</td>
+                    <td>{{ s.projected_tax | format_inr }}</td>
+                    <td><strong>{{ s.estimated_tax_reduction | format_inr }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="info-callout"><strong>Important:</strong> {{ opt.general_disclaimer }}</div>
+</section>
+{% else %}
+<section class="status-panel section">
+    <div><h3>No Unused Simulated Capacity</h3><p class="status-subtitle">All eligible simulated deduction limits are already utilized or taxable income is currently zero.</p></div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+{% endblock %}

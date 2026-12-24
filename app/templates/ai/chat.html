@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}AI Tax Assistant | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-flex">
+    <div>
+        <span class="eyebrow eyebrow-light">FY 2025&ndash;26 &middot; Local RAG Assistant</span>
+        <h1>AI-Powered Tax Assistant</h1>
+        <p>Educational explanations grounded in verified FY 2025&ndash;26 tax rules and your exact deterministic calculations.</p>
+    </div>
+    <div class="status-indicator" id="aiStatusIndicator" data-status-url="{{ url_for('ai.status') }}">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text">Checking {{ configured_provider }} ({{ configured_model }})&hellip;</span>
+    </div>
+</section>
+
+<div class="chat-layout"
+     id="chatApp"
+     data-csrf-token="{{ csrf_token() }}"
+     data-chat-url="{{ url_for('ai.chat') }}"
+     data-new-conv-url="{{ url_for('ai.create_conversation') }}"
+     data-active-conv-id="{{ active_conv.id if active_conv else '' }}"
+     data-max-length="{{ max_message_length }}">
+
+    <!-- Conversation Sidebar -->
+    <aside class="chat-sidebar" aria-label="Conversation history">
+        <button type="button" class="btn btn-primary btn-block" id="newConversationBtn">+ New Conversation</button>
+        <div class="sidebar-list" id="conversationList">
+            {% for conv in conversations %}
+            <div class="sidebar-item {% if active_conv and conv.id == active_conv.id %}is-active{% endif %}" data-conv-id="{{ conv.id }}">
+                <button type="button" class="sidebar-link" data-load-conv="{{ conv.id }}">{{ conv.title }}</button>
+                <button type="button" class="sidebar-delete" data-delete-conv="{{ conv.id }}" aria-label="Delete conversation">&times;</button>
+            </div>
+            {% else %}
+            <p class="sidebar-empty" id="sidebarEmpty">No conversations yet. Ask a question to begin.</p>
+            {% endfor %}
+        </div>
+        <div class="sidebar-privacy">
+            <strong>Privacy First:</strong> Only anonymized totals are shared when enabled. Passwords, PAN, Aadhaar, email, and bank details are never sent to the AI.
+        </div>
+    </aside>
+
+    <!-- Main Chat Panel -->
+    <section class="chat-main" aria-label="Tax assistant chat">
+        <div class="chat-topbar">
+            <div>
+                <h2 id="activeConvTitle">{{ active_conv.title if active_conv else 'New Tax Conversation' }}</h2>
+                <span class="field-hint">Not a Chartered Accountant &middot; Educational guidance only</span>
+            </div>
+            <div class="chat-topbar-actions">
+                <label class="checkbox-row consent-toggle">
+                    <input type="checkbox" id="useMyDataToggle" class="checkbox-input" checked>
+                    <span>Use my saved tax calculation</span>
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" id="clearConversationBtn">Clear Chat</button>
+            </div>
+        </div>
+
+        <div class="chat-error-banner is-hidden" id="chatErrorBanner" role="alert"></div>
+
+        <div class="chat-messages" id="chatMessages" aria-live="polite">
+            {% if messages %}
+                {% for msg in messages %}
+                <div class="chat-bubble chat-bubble-{{ msg.role }}">
+                    <div class="chat-bubble-meta">{{ 'You' if msg.role == 'user' else 'Tax Saving Assistant' }} &middot; {{ msg.created_at.strftime('%d %b %Y, %H:%M UTC') }}</div>
+                    <div class="chat-bubble-text">{{ msg.content }}</div>
+                    {% if msg.role == 'assistant' and msg.sources %}
+                    <div class="chat-sources">
+                        <span class="sources-label">Verified Sources:</span>
+                        {% for src in msg.sources %}
+                        <a href="{{ src.url }}" target="_blank" rel="noopener noreferrer" class="source-chip">{{ src.section }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="chat-welcome" id="chatWelcome">
+                    <h3>Ask anything about Indian Income Tax (FY 2025&ndash;26)</h3>
+                    <p>Choose a suggested question below or type your own question. Answers use verified tax rules and never let the AI invent tax calculations.</p>
+                    <div class="suggested-grid">
+                        {% for q in suggested_questions %}
+                        <button type="button" class="suggested-card" data-suggested-question="{{ q }}">{{ q }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="chat-typing is-hidden" id="chatTypingIndicator">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span>Generating explanation&hellip;</span>
+        </div>
+
+        <form class="chat-composer" id="chatForm">
+            <textarea
+                id="chatInput"
+                class="chat-textarea"
+                rows="2"
+                maxlength="{{ max_message_length }}"
+                placeholder="Ask a tax question (Shift+Enter for new line, Enter to send)..."
+                aria-label="Your tax question"
+            ></textarea>
+            <div class="chat-composer-footer">
+                <span class="field-hint" id="charCounter">0 / {{ max_message_length }}</span>
+                <button type="submit" class="btn btn-sky" id="chatSendBtn">Send</button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}

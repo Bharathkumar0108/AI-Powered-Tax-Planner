@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <h1>User Profile</h1>
+    <p>Review your account details and keep your display name up to date.</p>
+</section>
+
+<div class="profile-grid">
+    <section class="panel-card">
+        <h2 class="panel-title">Account Summary</h2>
+        <dl class="detail-list">
+            <div class="detail-item">
+                <dt>Full Name</dt>
+                <dd>{{ current_user.full_name }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Email Address</dt>
+                <dd>{{ current_user.email }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Account Created</dt>
+                <dd>{{ current_user.created_at.strftime('%d %B %Y, %H:%M UTC') }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Last Updated</dt>
+                <dd>{{ current_user.updated_at.strftime('%d %B %Y, %H:%M UTC') }}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="panel-card">
+        <h2 class="panel-title">Update Profile</h2>
+        <form method="post" action="{{ url_for('auth.profile') }}" class="form-stack" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.full_name.label(class="form-label") }}
+                {{ form.full_name(class="form-input" + (" is-invalid" if form.full_name.errors else ""), placeholder="Enter your full name", autocomplete="name") }}
+                {% for error in form.full_name.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="readonlyEmail">Email Address</label>
+                <input id="readonlyEmail" type="email" class="form-input is-readonly" value="{{ current_user.email }}" disabled>
+                <span class="field-hint">Email address cannot be changed here.</span>
+            </div>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+                <a href="{{ url_for('auth.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

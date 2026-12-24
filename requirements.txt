@@ -1,0 +1,14 @@
+Flask==3.1.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-WTF==1.3.0
+email-validator==2.4.0
+python-dotenv==1.2.3
+requests==2.34.2
+reportlab==5.1.3
+pypdf==7.4.2
+waitress==3.0.2
+# Optional Linux WSGI server (used by Procfile):
+gunicorn>=22.0; sys_platform != "win32"
+# Optional PostgreSQL driver (uncomment when using DATABASE_URL=postgresql://...):
+# psycopg2-binary>=2.9.9

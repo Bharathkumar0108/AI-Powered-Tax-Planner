@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Report History | Tax Saving Assistant{% endblock %}
+{% block content %}
+{% include "reports/_header.html" %}
+
+<section class="panel-card section">
+    <h2 class="panel-title">Previously Generated PDF Reports</h2>
+    {% if reports %}
+    <div class="table-scroll">
+        <table class="amount-table">
+            <thead>
+                <tr>
+                    <th>Report</th>
+                    <th>Financial Year</th>
+                    <th>Generated On</th>
+                    <th class="text-right">Old Regime</th>
+                    <th class="text-right">New Regime</th>
+                    <th class="text-right">Size</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rep in reports %}
+                <tr>
+                    <th>
+                        {{ rep.title }}
+                        {% if not rep.is_complete %}<span class="status-pill status-pending">Partial</span>{% endif %}
+                    </th>
+                    <td>{{ rep.financial_year }}</td>
+                    <td>{{ rep.created_at.strftime('%d %b %Y, %H:%M UTC') }}</td>
+                    <td>{{ rep.old_regime_tax | format_inr }}</td>
+                    <td>{{ rep.new_regime_tax | format_inr }}</td>
+                    <td>{{ rep.file_size_kb }} KB</td>
+                    <td class="text-right report-actions-cell">
+                        <a href="{{ url_for('reports.download', report_id=rep.id) }}" class="btn btn-primary btn-sm">Download</a>
+                        <form method="post" action="{{ url_for('reports.delete', report_id=rep.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger-outline btn-sm" onclick="return confirm('Delete this saved PDF report?');">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagination and pagination.pages > 1 %}
+    <nav class="pagination-bar" aria-label="Report history pagination">
+        {% if pagination.has_prev %}
+        <a href="{{ url_for('reports.history', page=pagination.prev_num) }}" class="btn btn-secondary btn-sm">&larr; Previous</a>
+        {% else %}
+        <span class="btn btn-secondary btn-sm is-disabled">&larr; Previous</span>
+        {% endif %}
+        <span class="field-hint">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} reports)</span>
+        {% if pagination.has_next %}
+        <a href="{{ url_for('reports.history', page=pagination.next_num) }}" class="btn btn-secondary btn-sm">Next &rarr;</a>
+        {% else %}
+        <span class="btn btn-secondary btn-sm is-disabled">Next &rarr;</span>
+        {% endif %}
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="status-panel">
+        <div>
+            <h3>No Reports Generated Yet</h3>
+            <p class="status-subtitle">Click <strong>Generate PDF Report</strong> above to create and store your first FY 2025&ndash;26 PDF summary.</p>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Update' if is_edit else 'Enter' }} Income Details | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-flex">
+    <div>
+        <span class="eyebrow eyebrow-light">FY 2025&ndash;26 Taxpayer Profile</span>
+        <h1>{{ 'Update' if is_edit else 'Enter' }} Income Details</h1>
+        <p>Enter your annual income components accurately. No Aadhaar, PAN, or bank account numbers are required.</p>
+    </div>
+    <a href="{{ url_for('income.detail', record_id=record.id) if is_edit and record else url_for('auth.dashboard') }}" class="btn btn-secondary">Cancel</a>
+</section>
+
+<div class="wizard-card" id="incomeWizard">
+    <nav class="wizard-steps" aria-label="Form progress">
+        <button type="button" class="wizard-step is-active" data-step-target="1">
+            <span class="step-num">1</span>
+            <span class="step-label">Personal Info</span>
+        </button>
+        <button type="button" class="wizard-step" data-step-target="2">
+            <span class="step-num">2</span>
+            <span class="step-label">Employment</span>
+        </button>
+        <button type="button" class="wizard-step" data-step-target="3">
+            <span class="step-num">3</span>
+            <span class="step-label">Salary Details</span>
+        </button>
+        <button type="button" class="wizard-step" data-step-target="4">
+            <span class="step-num">4</span>
+            <span class="step-label">Other Income</span>
+        </button>
+        <button type="button" class="wizard-step" data-step-target="5">
+            <span class="step-num">5</span>
+            <span class="step-label">Review &amp; Save</span>
+        </button>
+    </nav>
+
+    <div class="wizard-progress-track" aria-hidden="true">
+        <div class="wizard-progress-bar" id="wizardProgressBar"></div>
+    </div>
+
+    <form method="post" action="{{ url_for('income.edit', record_id=record.id) if is_edit and record else url_for('income.manage') }}" id="incomeForm" novalidate>
+        {{ form.hidden_tag() }}
+
+        <!-- Section 1: Personal Information -->
+        <fieldset class="wizard-section is-active" data-step="1">
+            <legend class="section-legend">Section 1: Personal Information</legend>
+            <p class="section-note">Basic taxpayer details used to select the right tax slab category in future phases.</p>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    {{ form.full_name.label(class="form-label") }}
+                    {{ form.full_name(class="form-input" + (" is-invalid" if form.full_name.errors else ""), placeholder="Full name", data_review="full_name") }}
+                    {% if form.full_name.description %}<span class="field-hint">{{ form.full_name.description }}</span>{% endif %}
+                    {% for error in form.full_name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <div class="form-group">
+                    {{ form.date_of_birth.label(class="form-label") }}
+                    {{ form.date_of_birth(class="form-input" + (" is-invalid" if form.date_of_birth.errors else ""), type="date", data_review="date_of_birth") }}
+                    {% if form.date_of_birth.description %}<span class="field-hint">{{ form.date_of_birth.description }}</span>{% endif %}
+                    {% for error in form.date_of_birth.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <div class="form-group form-group-full">
+                    {{ form.residential_status.label(class="form-label") }}
+                    {{ form.residential_status(class="form-input" + (" is-invalid" if form.residential_status.errors else ""), data_review="residential_status") }}
+                    <span class="field-hint">Select your residential status for Indian income tax purposes for FY 2025&ndash;26.</span>
+                    {% for error in form.residential_status.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            </div>
+
+            <div class="wizard-nav">
+                <a href="{{ url_for('income.detail', record_id=record.id) if is_edit and record else url_for('auth.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                <button type="button" class="btn btn-primary" data-next-step="2">Next: Employment Info &rarr;</button>
+            </div>
+        </fieldset>
+
+        <!-- Section 2: Employment Information -->
+        <fieldset class="wizard-section" data-step="2">
+            <legend class="section-legend">Section 2: Employment Information</legend>
+            <p class="section-note">Choose your primary source of work income and confirm the financial year.</p>
+
+            <div class="form-grid-2">
+                <div class="form-group">
+                    {{ form.employment_type.label(class="form-label") }}
+                    {{ form.employment_type(class="form-input" + (" is-invalid" if form.employment_type.errors else ""), id="employmentTypeSelect", data_review="employment_type") }}
+                    <span class="field-hint">Salaried users should complete Section 3 with each salary component.</span>
+                    {% for error in form.employment_type.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <div class="form-group">
+                    {{ form.financial_year.label(class="form-label") }}
+                    {{ form.financial_year(class="form-input" + (" is-invalid" if form.financial_year.errors else ""), data_review="financial_year") }}
+                    <span class="field-hint">Financial Year runs from 1 April 2025 to 31 March 2026.</span>
+                    {% for error in form.financial_year.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            </div>
+
+            <div class="info-callout">
+                <strong>Privacy Notice:</strong> This application does not collect Aadhaar, PAN, or bank account numbers in this version.
+            </div>
+
+            <div class="wizard-nav">
+                <button type="button" class="btn btn-secondary" data-prev-step="1">&larr; Previous</button>
+                <button type="button" class="btn btn-primary" data-next-step="3">Next: Salary Details &rarr;</button>
+            </div>
+        </fieldset>
+
+        <!-- Section 3: Salary Details -->
+        <fieldset class="wizard-section" data-step="3">
+            <legend class="section-legend">Section 3: Salary Details</legend>
+            <p class="section-note" id="salaryContextNote">
+                Enter annual amounts in Indian Rupees (&#8377;). Each component is stored separately so exemptions can be evaluated accurately in later phases. Enter 0 if not applicable.
+            </p>
+
+            <div class="form-grid-2">
+                {% for field in [
+                    form.basic_salary,
+                    form.dearness_allowance,
+                    form.hra,
+                    form.special_allowance,
+                    form.other_allowances,
+                    form.annual_bonus,
+                    form.other_taxable_salary
+                ] %}
+                <div class="form-group {% if field.name == 'other_taxable_salary' %}form-group-full{% endif %}">
+                    {{ field.label(class="form-label") }}
+                    <div class="currency-input-wrap">
+                        <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                        {{ field(class="form-input currency-input" + (" is-invalid" if field.errors else ""), type="number", step="0.01", min="0", inputmode="decimal", placeholder="0.00", data_group="salary", data_review=field.name) }}
+                    </div>
+                    {% if field.description %}<span class="field-hint">{{ field.description }}</span>{% endif %}
+                    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="subtotal-banner">
+                <div>
+                    <span class="subtotal-label">Total Entered Salary Components</span>
+                    <span class="subtotal-hint">Sum of components only &mdash; tax exemptions are not calculated yet.</span>
+                </div>
+                <strong class="subtotal-value" id="salaryTotalDisplay">&#8377;0.00</strong>
+            </div>
+
+            <div class="wizard-nav">
+                <button type="button" class="btn btn-secondary" data-prev-step="2">&larr; Previous</button>
+                <button type="button" class="btn btn-primary" data-next-step="4">Next: Other Income &rarr;</button>
+            </div>
+        </fieldset>
+
+        <!-- Section 4: Other Income Details -->
+        <fieldset class="wizard-section" data-step="4">
+            <legend class="section-legend">Section 4: Other Income Details</legend>
+            <p class="section-note">
+                Enter annual non-salary income in &#8377;. Enter 0 for categories with no income. Capital gains are kept separate because special tax rates may apply.
+            </p>
+
+            <div class="form-grid-2">
+                {% for field in [
+                    form.savings_interest,
+                    form.fd_interest,
+                    form.rental_income,
+                    form.dividend_income,
+                    form.other_income
+                ] %}
+                <div class="form-group">
+                    {{ field.label(class="form-label") }}
+                    <div class="currency-input-wrap">
+                        <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                        {{ field(class="form-input currency-input" + (" is-invalid" if field.errors else ""), type="number", step="0.01", min="0", inputmode="decimal", placeholder="0.00", data_group="other", data_review=field.name) }}
+                    </div>
+                    {% if field.description %}<span class="field-hint">{{ field.description }}</span>{% endif %}
+                    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+
+                <div class="form-group capital-gains-box">
+                    {{ form.capital_gains.label(class="form-label") }}
+                    <div class="currency-input-wrap">
+                        <span class="currency-prefix" aria-hidden="true">&#8377;</span>
+                        {{ form.capital_gains(class="form-input currency-input" + (" is-invalid" if form.capital_gains.errors else ""), type="number", step="0.01", min="0", inputmode="decimal", placeholder="0.00", data_group="capital_gains", data_review="capital_gains") }}
+                    </div>
+                    <span class="field-hint">{{ form.capital_gains.description }}</span>
+                    {% for error in form.capital_gains.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            </div>
+
+            <div class="subtotal-banner">
+                <div>
+                    <span class="subtotal-label">Total Other Income (incl. Capital Gains)</span>
+                    <span class="subtotal-hint">Capital Gains: <span id="capitalGainsSubDisplay">&#8377;0.00</span> (tracked separately)</span>
+                </div>
+                <strong class="subtotal-value" id="otherTotalDisplay">&#8377;0.00</strong>
+            </div>
+
+            <div class="wizard-nav">
+                <button type="button" class="btn btn-secondary" data-prev-step="3">&larr; Previous</button>
+                <button type="button" class="btn btn-primary" data-next-step="5">Next: Review &amp; Save &rarr;</button>
+            </div>
+        </fieldset>
+
+        <!-- Section 5: Review and Save -->
+        <fieldset class="wizard-section" data-step="5">
+            <legend class="section-legend">Section 5: Review and Save</legend>
+            <p class="section-note">Verify your details before saving. Tax calculations are intentionally deferred to a later phase.</p>
+
+            <div class="review-grid">
+                <div class="review-panel">
+                    <h3>Personal &amp; Employment</h3>
+                    <dl class="detail-list compact">
+                        <div class="detail-item"><dt>Full Name</dt><dd data-preview="full_name">&mdash;</dd></div>
+                        <div class="detail-item"><dt>Date of Birth</dt><dd data-preview="date_of_birth">&mdash;</dd></div>
+                        <div class="detail-item"><dt>Residential Status</dt><dd data-preview="residential_status">&mdash;</dd></div>
+                        <div class="detail-item"><dt>Employment Type</dt><dd data-preview="employment_type">&mdash;</dd></div>
+                        <div class="detail-item"><dt>Financial Year</dt><dd data-preview="financial_year">&mdash;</dd></div>
+                    </dl>
+                </div>
+
+                <div class="review-panel">
+                    <h3>Entered Income Totals</h3>
+                    <dl class="detail-list compact">
+                        <div class="detail-item"><dt>Total Salary Components</dt><dd id="reviewSalaryTotal">&#8377;0.00</dd></div>
+                        <div class="detail-item"><dt>Other Income (Excl. Capital Gains)</dt><dd id="reviewOtherExclCg">&#8377;0.00</dd></div>
+                        <div class="detail-item"><dt>Capital Gains (Separate Category)</dt><dd id="reviewCapitalGains">&#8377;0.00</dd></div>
+                        <div class="detail-item review-highlight"><dt>Total Other Income</dt><dd id="reviewOtherTotal">&#8377;0.00</dd></div>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="info-callout">
+                <strong>Note:</strong> These figures represent entered income components only. Taxable income, exemptions, and tax payable will be computed in the Tax Calculation phase.
+            </div>
+
+            <div class="wizard-nav">
+                <button type="button" class="btn btn-secondary" data-prev-step="4">&larr; Previous</button>
+                <div class="wizard-submit-group">
+                    <a href="{{ url_for('income.detail', record_id=record.id) if is_edit and record else url_for('auth.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-sky">{{ 'Update Income Details' if is_edit else 'Save Income Details' }}</button>
+                </div>
+            </div>
+        </fieldset>
+    </form>
+</div>
+{% endblock %}

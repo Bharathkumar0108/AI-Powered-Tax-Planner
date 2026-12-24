@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Old vs New Regime Analytics | Tax Saving Assistant{% endblock %}
+{% block content %}
+{% include "reports/_header.html" %}
+
+{% if not analytics %}
+<section class="status-panel">
+    <div><h3>Income Details Required</h3><p class="status-subtitle">Save your FY 2025&ndash;26 income details to view regime analytics.</p></div>
+    <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+</section>
+{% else %}
+{% set comp = analytics.comparison %}
+<div class="summary-kpis section">
+    <div class="kpi-card"><span class="kpi-label">Old Regime Tax</span><span class="kpi-value">{{ comp.old_regime.final_tax | format_inr }}</span></div>
+    <div class="kpi-card"><span class="kpi-label">New Regime Tax</span><span class="kpi-value">{{ comp.new_regime.final_tax | format_inr }}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Tax Difference</span><span class="kpi-value">{{ comp.tax_difference | format_inr }}</span></div>
+    <div class="kpi-card">
+        <span class="kpi-label">{{ 'Lower-Tax Option' if comp.definitive_recommendation else 'Preliminary Lower' }}</span>
+        <span class="kpi-value">{{ comp.lower_tax_regime | upper }}</span>
+    </div>
+</div>
+
+<section class="panel-card section">
+    <h2 class="panel-title">Old vs New Regime Visual Comparison</h2>
+    <div class="chart-box"><canvas id="regimeComparisonChart"></canvas></div>
+    <p class="chart-fallback is-hidden field-hint">Charts unavailable offline &mdash; all verified figures are shown in the table below.</p>
+    <script type="application/json" id="regimeChartData">{{ analytics.regime_chart_data | tojson }}</script>
+</section>
+
+<section class="panel-card section">
+    <h2 class="panel-title">Side-by-Side Metrics</h2>
+    <table class="amount-table">
+        <thead>
+            <tr><th>Metric</th><th class="text-right">Old Regime</th><th class="text-right">New Regime</th></tr>
+        </thead>
+        <tbody>
+            <tr><th>Taxable Income</th><td>{{ comp.old_regime.taxable_income | format_inr }}</td><td>{{ comp.new_regime.taxable_income | format_inr }}</td></tr>
+            <tr><th>Total Deductions &amp; Exemptions</th><td>{{ (comp.old_regime.standard_deduction + comp.old_regime.other_deductions + comp.old_regime.hra_exemption) | format_inr }}</td><td>{{ (comp.new_regime.standard_deduction + comp.new_regime.other_deductions) | format_inr }}</td></tr>
+            <tr><th>Tax Before Rebate</th><td>{{ comp.old_regime.tax_before_rebate | format_inr }}</td><td>{{ comp.new_regime.tax_before_rebate | format_inr }}</td></tr>
+            <tr><th>Section 87A Rebate</th><td>{{ comp.old_regime.rebate_87a | format_inr }}</td><td>{{ comp.new_regime.rebate_87a | format_inr }}</td></tr>
+        </tbody>
+        <tfoot>
+            <tr><th>Final Tax Payable</th><td>{{ comp.old_regime.final_tax | format_inr }}</td><td>{{ comp.new_regime.final_tax | format_inr }}</td></tr>
+        </tfoot>
+    </table>
+    <div class="info-callout"><strong>Why this result?</strong> {{ analytics.regime_explanation }}</div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+{% endblock %}

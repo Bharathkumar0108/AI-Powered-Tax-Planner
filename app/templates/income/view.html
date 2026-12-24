@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Income Summary ({{ record.financial_year }}) | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-flex">
+    <div>
+        <span class="eyebrow eyebrow-light">{{ record.financial_year }} &middot; Saved Record</span>
+        <h1>Income Details Summary</h1>
+        <p>Last updated {{ record.updated_at.strftime('%d %B %Y, %H:%M UTC') }}.</p>
+    </div>
+    <div class="form-actions">
+        <a href="{{ url_for('income.edit', record_id=record.id) }}" class="btn btn-primary">Edit Details</a>
+        <form method="post" action="{{ url_for('income.delete', record_id=record.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger-outline" onclick="return confirm('Delete your saved income details for {{ record.financial_year }}?');">Delete</button>
+        </form>
+        <a href="{{ url_for('auth.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</section>
+
+<div class="summary-kpis">
+    <div class="kpi-card">
+        <span class="kpi-label">Financial Year</span>
+        <span class="kpi-value">{{ record.financial_year }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Employment Type</span>
+        <span class="kpi-value">{{ record.employment_type }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Total Salary Components</span>
+        <span class="kpi-value">{{ record.total_salary_components | format_inr }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Total Other Income</span>
+        <span class="kpi-value">{{ record.total_other_income | format_inr }}</span>
+    </div>
+</div>
+
+<div class="profile-grid section">
+    <section class="panel-card">
+        <h2 class="panel-title">Personal &amp; Employment Information</h2>
+        <dl class="detail-list">
+            <div class="detail-item">
+                <dt>Full Name</dt>
+                <dd>{{ record.full_name }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Date of Birth</dt>
+                <dd>{{ record.date_of_birth.strftime('%d %B %Y') }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Residential Status</dt>
+                <dd>{{ record.residential_status }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Employment Type</dt>
+                <dd>{{ record.employment_type }}</dd>
+            </div>
+            <div class="detail-item">
+                <dt>Completion Status</dt>
+                <dd><span class="status-pill status-ready">{{ record.completion_status }}</span></dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="panel-card">
+        <h2 class="panel-title">Salary Components (Preserved Separately)</h2>
+        <table class="amount-table">
+            <tbody>
+                <tr><th>Annual Basic Salary</th><td>{{ record.basic_salary | format_inr }}</td></tr>
+                <tr><th>Dearness Allowance</th><td>{{ record.dearness_allowance | format_inr }}</td></tr>
+                <tr><th>House Rent Allowance (HRA)</th><td>{{ record.hra | format_inr }}</td></tr>
+                <tr><th>Special Allowance</th><td>{{ record.special_allowance | format_inr }}</td></tr>
+                <tr><th>Other Allowances</th><td>{{ record.other_allowances | format_inr }}</td></tr>
+                <tr><th>Annual Bonus</th><td>{{ record.annual_bonus | format_inr }}</td></tr>
+                <tr><th>Other Taxable Salary Components</th><td>{{ record.other_taxable_salary | format_inr }}</td></tr>
+            </tbody>
+            <tfoot>
+                <tr><th>Total Entered Salary Components</th><td>{{ record.total_salary_components | format_inr }}</td></tr>
+            </tfoot>
+        </table>
+    </section>
+</div>
+
+<section class="panel-card section">
+    <h2 class="panel-title">Other Income Details</h2>
+    <table class="amount-table">
+        <tbody>
+            <tr><th>Interest from Savings Accounts</th><td>{{ record.savings_interest | format_inr }}</td></tr>
+            <tr><th>Fixed Deposit Interest</th><td>{{ record.fd_interest | format_inr }}</td></tr>
+            <tr><th>Rental Income</th><td>{{ record.rental_income | format_inr }}</td></tr>
+            <tr><th>Dividend Income</th><td>{{ record.dividend_income | format_inr }}</td></tr>
+            <tr><th>Other Income</th><td>{{ record.other_income | format_inr }}</td></tr>
+            <tr class="row-separated"><th>Capital Gains <span class="status-pill status-pending">Separate Rate Category</span></th><td>{{ record.capital_gains | format_inr }}</td></tr>
+        </tbody>
+        <tfoot>
+            <tr><th>Total Other Income (incl. Capital Gains)</th><td>{{ record.total_other_income | format_inr }}</td></tr>
+        </tfoot>
+    </table>
+    <div class="info-callout">
+        <strong>Tax Calculation Note:</strong> Tax liability, exemptions, and deductions are not calculated yet. They will be processed in the next phase using these saved figures.
+    </div>
+</section>
+{% endblock %}

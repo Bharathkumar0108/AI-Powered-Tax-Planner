@@ -1,0 +1,15 @@
+# Exclude local-only files, secrets, caches, and databases from Vercel bundles
+.venv/
+venv/
+env/
+.env
+.env.*
+.git/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+instance/
+backups/
+tests/
+docs/
+*.bak

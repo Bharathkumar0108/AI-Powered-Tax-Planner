@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Deduction Analytics | Tax Saving Assistant{% endblock %}
+{% block content %}
+{% include "reports/_header.html" %}
+
+{% if not analytics %}
+<section class="status-panel">
+    <div><h3>Income Details Required</h3><p class="status-subtitle">Save your FY 2025&ndash;26 income details first to view deduction analytics.</p></div>
+    <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+</section>
+{% elif not analytics.deduction_rows %}
+<section class="status-panel">
+    <div><h3>No Deduction Entries Saved</h3><p class="status-subtitle">Add your 80C, 80D, NPS, 24(b), HRA, and other deductions to unlock visual analytics.</p></div>
+    <a href="{{ url_for('deductions.manage') }}" class="btn btn-primary">Enter Deductions</a>
+</section>
+{% else %}
+<section class="panel-card section">
+    <h2 class="panel-title">Entered vs Eligible Deductions by Section</h2>
+    {% if analytics.deduction_chart_data.has_data %}
+    <div class="chart-box"><canvas id="deductionBreakdownChart"></canvas></div>
+    <p class="chart-fallback is-hidden field-hint">Charts unavailable offline &mdash; exact figures are shown in the table below.</p>
+    <script type="application/json" id="deductionChartData">{{ analytics.deduction_chart_data | tojson }}</script>
+    {% else %}
+    <p class="status-subtitle">All deduction entries are currently &#8377;0.00.</p>
+    {% endif %}
+</section>
+
+<section class="panel-card section">
+    <h2 class="panel-title">Section-Wise Limit &amp; Eligibility Breakdown</h2>
+    <div class="table-scroll">
+        <table class="amount-table ded-summary-table">
+            <thead>
+                <tr>
+                    <th>Section</th>
+                    <th class="text-right">Entered</th>
+                    <th class="text-right">Eligible (Old)</th>
+                    <th class="text-right">Eligible (New)</th>
+                    <th class="text-right">Max Limit</th>
+                    <th class="text-right">Remaining (Old)</th>
+                    <th>Applicability</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in analytics.deduction_rows %}
+                <tr>
+                    <th>
+                        <div>{{ row.section }}</div>
+                        {% if row.max_limit and row.max_limit > 0 %}
+                        {% set pct = (row.eligible_old / row.max_limit * 100) | round(0) | int %}
+                        <div class="limit-bar-track"><div class="limit-bar-fill" style="width: {{ 100 if pct > 100 else pct }}%;"></div></div>
+                        {% endif %}
+                    </th>
+                    <td>{{ row.entered | format_inr }}</td>
+                    <td>{{ row.eligible_old | format_inr }}</td>
+                    <td>{{ row.eligible_new | format_inr }}</td>
+                    <td>{{ row.max_limit | format_inr if row.max_limit is not none else '—' }}</td>
+                    <td>{{ row.remaining_old | format_inr if row.remaining_old is not none else '—' }}</td>
+                    <td class="text-left regime-note-cell">{{ row.regime_note }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+{% endblock %}

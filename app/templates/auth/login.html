@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Login | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="auth-eyebrow">Welcome Back</span>
+            <h1>Login</h1>
+            <p>Sign in securely to manage your tax planning profile.</p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}" class="form-stack" novalidate>
+            {{ form.hidden_tag() }}
+
+            <div class="form-group">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-input" + (" is-invalid" if form.email.errors else ""), type="email", placeholder="name@example.com", autocomplete="email") }}
+                {% for error in form.email.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.password.label(class="form-label") }}
+                <div class="password-field">
+                    {{ form.password(class="form-input" + (" is-invalid" if form.password.errors else ""), placeholder="Enter your password", autocomplete="current-password") }}
+                    <button type="button" class="password-toggle" data-toggle-password aria-label="Show password">Show</button>
+                </div>
+                {% for error in form.password.errors %}
+                <span class="field-error">{{ error }}</span>
+                {% endfor %}
+            </div>
+
+            <label class="checkbox-row">
+                {{ form.remember_me(class="checkbox-input") }}
+                <span>Remember Me on this device</span>
+            </label>
+
+            {{ form.submit(class="btn btn-primary btn-block") }}
+        </form>
+
+        <p class="auth-footer">
+            Don't have an account?
+            <a href="{{ url_for('auth.register') }}" class="text-link">Create Account</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

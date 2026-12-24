@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Tax Summary Report | Tax Saving Assistant{% endblock %}
+{% block content %}
+{% include "reports/_header.html" %}
+
+{% if not analytics %}
+<section class="status-panel">
+    <div>
+        <h3>Income Details Required</h3>
+        <p class="status-subtitle">Enter your FY 2025&ndash;26 income details to generate your verified tax summary and PDF report.</p>
+    </div>
+    <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+</section>
+{% else %}
+{% set comp = analytics.comparison %}
+{% if comp.warnings %}
+<section class="warning-panel section" role="alert">
+    <h3>{% if not comp.is_complete %}Incomplete Estimate &ndash; Review Required{% else %}Notes &amp; Limitations{% endif %}</h3>
+    <ul>{% for w in comp.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="regime-grid section">
+    {% for r in [comp.old_regime, comp.new_regime] %}
+    <article class="regime-card {% if comp.lower_tax_regime == r.regime and comp.definitive_recommendation %}is-winner{% endif %}">
+        <div class="regime-card-header">
+            <div>
+                <span class="regime-tag">{{ 'OLD REGIME' if r.regime == 'old' else 'NEW REGIME (DEFAULT)' }}</span>
+                <h2>{{ r.regime_label }}</h2>
+            </div>
+            {% if comp.lower_tax_regime == r.regime %}
+            <span class="status-pill {% if comp.definitive_recommendation %}status-ready{% else %}status-pending{% endif %}">
+                {{ 'Lower Tax' if comp.definitive_recommendation else 'Lower (Partial)' }}
+            </span>
+            {% endif %}
+        </div>
+        <div class="regime-final-tax">
+            <span>Final Estimated Tax</span>
+            <strong>{{ r.final_tax | format_inr }}</strong>
+        </div>
+        <table class="amount-table">
+            <tbody>
+                <tr><th>Gross Annual Income (Supported)</th><td>{{ r.gross_income | format_inr }}</td></tr>
+                {% if r.hra_exemption > 0 %}
+                <tr><th>HRA Exemption (Sec. 10(13A))</th><td>&minus; {{ r.hra_exemption | format_inr }}</td></tr>
+                {% endif %}
+                <tr><th>Eligible Standard Deduction</th><td>&minus; {{ r.standard_deduction | format_inr }}</td></tr>
+                <tr><th>Other Eligible Deductions &amp; HP Loss</th><td>&minus; {{ r.other_deductions | format_inr }}</td></tr>
+                <tr><th>Total Taxable Income (Sec. 288A)</th><td><strong>{{ r.taxable_income | format_inr }}</strong></td></tr>
+                <tr><th>Tax Before Rebate</th><td>{{ r.tax_before_rebate | format_inr }}</td></tr>
+                <tr><th>Section 87A Rebate</th><td>&minus; {{ r.rebate_87a | format_inr }}</td></tr>
+                <tr><th>Marginal Relief (87A / Surcharge)</th><td>&minus; {{ r.total_marginal_relief | format_inr }}</td></tr>
+                <tr><th>Surcharge</th><td>{{ r.surcharge_before_relief | format_inr }}</td></tr>
+                <tr><th>Health &amp; Education Cess (4%)</th><td>{{ r.health_education_cess | format_inr }}</td></tr>
+            </tbody>
+            <tfoot>
+                <tr><th>Final Estimated Tax (Sec. 288B)</th><td>{{ r.final_tax | format_inr }}</td></tr>
+            </tfoot>
+        </table>
+    </article>
+    {% endfor %}
+</section>
+
+<div class="info-callout section">
+    <strong>Comparison Explanation:</strong> {{ analytics.regime_explanation }}
+</div>
+{% endif %}
+{% endblock %}

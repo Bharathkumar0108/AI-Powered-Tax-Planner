@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Deductions &amp; Optimisation | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="page-header page-header-flex">
+    <div>
+        <span class="eyebrow eyebrow-light">{{ default_fy }} &middot; Deduction Management &amp; Optimiser</span>
+        <h1>Deductions Dashboard</h1>
+        <p>Track eligible deductions, remaining statutory limits, and deterministic tax-saving scenarios.</p>
+    </div>
+    <div class="form-actions">
+        <a href="{{ url_for('deductions.manage') }}" class="btn btn-primary">{{ 'Edit Deductions' if ded_record else 'Enter Deductions' }}</a>
+        <a href="{{ url_for('tax.calculator') }}" class="btn btn-sky">Compare Regimes</a>
+        {% if ded_record %}
+        <form method="post" action="{{ url_for('deductions.delete', record_id=ded_record.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger-outline" onclick="return confirm('Delete your saved FY 2025–26 deduction details?');">Delete</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
+{% if not income_record %}
+<section class="status-panel">
+    <div>
+        <h3>Income Details Required</h3>
+        <p class="status-subtitle">Please save your FY 2025&ndash;26 income details first so deduction limits and tax optimisation scenarios can be calculated accurately.</p>
+    </div>
+    <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+</section>
+{% else %}
+
+<!-- KPI Summary -->
+<div class="summary-kpis">
+    <div class="kpi-card">
+        <span class="kpi-label">Investments / Claims Entered</span>
+        <span class="kpi-value">{{ (ded_record.total_investments_entered if ded_record else 0) | format_inr }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Eligible (Old Regime)</span>
+        <span class="kpi-value">{{ total_eligible_old | format_inr }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Eligible (New Regime)</span>
+        <span class="kpi-value">{{ total_eligible_new | format_inr }}</span>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Lower Tax (Current)</span>
+        <span class="kpi-value">
+            {% if comparison.lower_tax_regime == 'new' %}New ({{ comparison.new_regime.final_tax | format_inr }})
+            {% elif comparison.lower_tax_regime == 'old' %}Old ({{ comparison.old_regime.final_tax | format_inr }})
+            {% else %}Equal ({{ comparison.new_regime.final_tax | format_inr }}){% endif %}
+        </span>
+    </div>
+</div>
+
+<!-- Deduction Limit Table & Progress Bars -->
+{% if sync_warnings %}
+<div class="alert alert-warning" role="status">
+    <div>
+        {% for msg in sync_warnings %}
+        <div>{{ msg }}</div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% if ded_record and summary_rows %}
+<section class="panel-card section">
+    <div class="ded-section-head">
+        <h2 class="panel-title-plain">Old vs New Regime Deduction Summary</h2>
+        <span class="field-hint">Maximum known statutory pool: <strong>{{ total_max_known | format_inr }}</strong></span>
+    </div>
+    <div class="table-scroll">
+        <table class="amount-table ded-summary-table">
+            <thead>
+                <tr>
+                    <th>Deduction / Exemption</th>
+                    <th class="text-right">Entered</th>
+                    <th class="text-right">Eligible (Old)</th>
+                    <th class="text-right">Eligible (New)</th>
+                    <th class="text-right">Disallowed</th>
+                    <th class="text-right">Remaining (Old)</th>
+                    <th>Applicability</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary_rows %}
+                <tr>
+                    <th>
+                        <div>{{ row.section }}</div>
+                        {% if row.max_limit and row.max_limit > 0 %}
+                        {% set pct = (row.eligible_old / row.max_limit * 100) | round(0) | int %}
+                        {% set pct_clamped = 100 if pct > 100 else pct %}
+                        <div class="limit-bar-track" aria-label="{{ pct_clamped }}% of limit used">
+                            <div class="limit-bar-fill" style="width: {{ pct_clamped }}%;"></div>
+                        </div>
+                        {% endif %}
+                    </th>
+                    <td>{{ row.entered | format_inr }}</td>
+                    <td>{{ row.eligible_old | format_inr }}</td>
+                    <td>{{ row.eligible_new | format_inr }}</td>
+                    <td>{{ row.disallowed_old | format_inr }}</td>
+                    <td>{{ row.remaining_old | format_inr if row.remaining_old is not none else '—' }}</td>
+                    <td class="text-left regime-note-cell">{{ row.regime_note }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- HRA & House Property Breakdown -->
+<section class="profile-grid section">
+    <div class="panel-card">
+        <h2 class="panel-title">HRA Least-of-Three (Section 10(13A))</h2>
+        {% if hra_old and (hra_old.actual_hra > 0 or ded_record.hra_rent_paid > 0) %}
+        <table class="amount-table">
+            <tbody>
+                <tr><th>1. Actual HRA Received</th><td>{{ hra_old.actual_hra | format_inr }}</td></tr>
+                <tr><th>2. Rent Paid &minus; 10% of Basic + DA</th><td>{{ hra_old.rent_minus_10_pct | format_inr }}</td></tr>
+                <tr><th>3. {{ hra_old.city_rate_percent }}% of Basic + DA</th><td>{{ hra_old.city_percent_salary | format_inr }}</td></tr>
+            </tbody>
+            <tfoot>
+                <tr><th>Eligible Exemption (Old Regime)</th><td>{{ hra_old.exempt_amount | format_inr }}</td></tr>
+            </tfoot>
+        </table>
+        {% else %}
+        <p class="status-subtitle">No HRA rent details entered.</p>
+        {% endif %}
+    </div>
+
+    <div class="panel-card">
+        <h2 class="panel-title">House Property / Section 24(b)</h2>
+        {% if hp_old and ded_record.hp_property_type != 'none' %}
+        <table class="amount-table">
+            <tbody>
+                <tr><th>Property Type</th><td>{{ 'Let-Out' if ded_record.hp_property_type == 'let_out' else 'Self-Occupied' }}</td></tr>
+                {% if ded_record.hp_property_type == 'let_out' %}
+                <tr><th>Net Annual Value (NAV)</th><td>{{ hp_old.gross_nav | format_inr }}</td></tr>
+                <tr><th>Section 24(a) Std. Deduction (30%)</th><td>&minus; {{ hp_old.standard_deduction_24a | format_inr }}</td></tr>
+                {% endif %}
+                <tr><th>Eligible Interest (24b)</th><td>{{ hp_old.eligible_interest_24b | format_inr }}</td></tr>
+                <tr><th>Loss Carried Forward</th><td>{{ hp_old.loss_carried_forward | format_inr }}</td></tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>Net Impact (Old Regime)</th>
+                    <td>{% if hp_old.net_taxable_addition > 0 %}+ {{ hp_old.net_taxable_addition | format_inr }}{% else %}&minus; {{ hp_old.loss_deduction_against_other_heads | format_inr }}{% endif %}</td>
+                </tr>
+            </tfoot>
+        </table>
+        <p class="field-hint mt-sm">{{ hp_old.max_limit_note }}</p>
+        {% else %}
+        <p class="status-subtitle">No house property or home loan declared.</p>
+        {% endif %}
+    </div>
+</section>
+{% else %}
+<section class="status-panel section">
+    <div>
+        <h3>No Deduction Details Saved Yet</h3>
+        <p class="status-subtitle">Enter your 80C, 80D, NPS, home loan, HRA, and other deductions to unlock exact regime comparisons and optimisation simulations.</p>
+    </div>
+    <a href="{{ url_for('deductions.manage') }}" class="btn btn-primary">Enter Deductions</a>
+</section>
+{% endif %}
+
+<!-- Deterministic Tax Optimisation Scenarios -->
+{% if opt_report %}
+<section class="section">
+    <div class="section-header">
+        <h2>Tax Optimisation Scenarios (Deterministic Simulations)</h2>
+        <p>Every potential tax reduction below is computed by re-running the FY 2025&ndash;26 tax engine &mdash; no invented estimates.</p>
+    </div>
+
+    {% if opt_report.scenarios %}
+    <div class="opt-grid">
+        {% for s in opt_report.scenarios %}
+        <article class="opt-card">
+            <div class="opt-head">
+                <div>
+                    <span class="regime-tag">{{ s.section }} &middot; {{ 'NEW & OLD REGIME' if s.regime == 'new' else 'OLD REGIME' }}</span>
+                    <h3>{{ s.title }}</h3>
+                </div>
+                <span class="status-pill {% if s.estimated_tax_reduction > 0 %}status-ready{% else %}status-pending{% endif %}">
+                    Save up to {{ s.estimated_tax_reduction | format_inr }}
+                </span>
+            </div>
+            <p class="opt-explain">{{ s.explanation }}</p>
+            <div class="opt-metrics">
+                <div><span>Additional Amount</span><strong>{{ s.additional_amount | format_inr }}</strong></div>
+                <div><span>Current Tax ({{ s.regime | upper }})</span><strong>{{ s.current_tax | format_inr }}</strong></div>
+                <div><span>Projected Tax</span><strong>{{ s.projected_tax | format_inr }}</strong></div>
+            </div>
+            <p class="opt-meta"><strong>Eligibility:</strong> {{ s.eligibility_conditions }}</p>
+            <p class="opt-meta"><strong>Assumptions:</strong> {{ s.assumptions }}</p>
+            <p class="opt-meta opt-suitability"><strong>Suitability &amp; Risk:</strong> {{ s.suitability_note }}</p>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="status-panel">
+        <div>
+            <h3>No Additional Unused Capacity Identified</h3>
+            <p class="status-subtitle">Your eligible simulated deduction limits are either fully utilised or your taxable income is already &#8377;0.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="info-callout">
+        <strong>Important Suitability Disclaimer:</strong> {{ opt_report.general_disclaimer }}
+    </div>
+</section>
+{% endif %}
+{% endif %}
+
+<section class="source-footer section">
+    <strong>Official Reference Sources:</strong>
+    {% for label, url in official_sources.items() %}
+    <a href="{{ url }}" target="_blank" rel="noopener noreferrer" class="text-link">{{ label }}</a>{% if not loop.last %} &middot; {% endif %}
+    {% endfor %}
+</section>
+{% endblock %}

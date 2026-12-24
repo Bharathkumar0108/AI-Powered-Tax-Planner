@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Income Analytics | Tax Saving Assistant{% endblock %}
+{% block content %}
+{% include "reports/_header.html" %}
+
+{% if not analytics %}
+<section class="status-panel">
+    <div><h3>Income Details Required</h3><p class="status-subtitle">Save your FY 2025&ndash;26 income details to view income analytics.</p></div>
+    <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+</section>
+{% else %}
+{% set inc = analytics.income_record %}
+<section class="profile-grid section">
+    <div class="panel-card">
+        <h2 class="panel-title">Supported Income Distribution</h2>
+        {% if analytics.income_chart_data.has_data %}
+        <div class="chart-box chart-box-donut"><canvas id="incomeDistributionChart"></canvas></div>
+        <p class="chart-fallback is-hidden field-hint">Charts unavailable offline &mdash; exact figures are shown beside this chart.</p>
+        <script type="application/json" id="incomeChartData">{{ analytics.income_chart_data | tojson }}</script>
+        {% else %}
+        <p class="status-subtitle">No positive supported income entered yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="panel-card">
+        <h2 class="panel-title">Income Breakdown Table</h2>
+        <table class="amount-table">
+            <tbody>
+                <tr><th>Salary Income</th><td>{{ inc.total_salary_components | format_inr }}</td></tr>
+                <tr><th>Interest Income (Savings + FD)</th><td>{{ (inc.savings_interest + inc.fd_interest) | format_inr }}</td></tr>
+                <tr><th>Dividend Income</th><td>{{ inc.dividend_income | format_inr }}</td></tr>
+                <tr><th>Other Income</th><td>{{ inc.other_income | format_inr }}</td></tr>
+                <tr class="row-separated"><th>Rental Income</th><td>{{ inc.rental_income | format_inr }}</td></tr>
+                <tr class="row-separated"><th>Capital Gains (Separate Rate)</th><td>{{ inc.capital_gains | format_inr }}</td></tr>
+            </tbody>
+            <tfoot>
+                <tr><th>Supported Income Total</th><td>{{ analytics.income_chart_data.supported_total | format_inr }}</td></tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+{% if analytics.unsupported_income_notes %}
+<section class="warning-panel section">
+    <h3>Excluded / Separate-Rate Income Categories</h3>
+    <ul>
+        {% for item in analytics.unsupported_income_notes %}
+        <li><strong>{{ item.category }}</strong>{% if item.amount > 0 %} ({{ item.amount | format_inr }}){% endif %}: {{ item.reason }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}" defer></script>
+{% endblock %}

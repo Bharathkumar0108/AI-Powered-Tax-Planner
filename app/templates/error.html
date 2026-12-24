@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} &ndash; {{ title }} | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="auth-card error-card">
+        <span class="error-code">{{ code }}</span>
+        <h1>{{ title }}</h1>
+        <p>{{ message }}</p>
+        <div class="form-actions form-actions-center">
+            <a href="{{ url_for('index') }}" class="btn btn-primary">Return Home</a>
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('auth.dashboard') }}" class="btn btn-secondary">Go to Dashboard</a>
+            {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">Login</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

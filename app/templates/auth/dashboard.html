@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Tax Saving Assistant{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+    <div class="hero-content">
+        <span class="eyebrow">Authenticated Workspace</span>
+        <h1>Welcome, {{ current_user.full_name }}</h1>
+        <p class="hero-description">
+            Manage your {{ default_fy }} taxpayer profile and income details below.
+            Tax calculations and AI optimisation recommendations will be introduced in later phases.
+        </p>
+        <div class="hero-actions">
+            {% if income_record %}
+            <a href="{{ url_for('tax.calculator') }}" class="btn btn-sky">Open Tax Calculator</a>
+            <a href="{{ url_for('ai.assistant') }}" class="btn btn-outline-light">AI Tax Assistant</a>
+            <a href="{{ url_for('deductions.dashboard') }}" class="btn btn-outline-light">Deductions</a>
+            {% else %}
+            <a href="{{ url_for('income.manage') }}" class="btn btn-sky">Enter Income Details</a>
+            <a href="{{ url_for('ai.assistant') }}" class="btn btn-outline-light">AI Tax Assistant</a>
+            {% endif %}
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-outline-light">Manage Profile</a>
+        </div>
+    </div>
+    <div class="hero-meta">
+        <div class="meta-tile">
+            <span class="meta-label">Financial Year</span>
+            <span class="meta-value">{{ default_fy }}</span>
+        </div>
+        <div class="meta-tile">
+            <span class="meta-label">Profile Status</span>
+            <span class="meta-value">{{ income_record.completion_status if income_record else 'Not Started' }}</span>
+        </div>
+        <div class="meta-tile">
+            <span class="meta-label">Tax Engine</span>
+            <span class="meta-value">Upcoming Phase</span>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-header">
+        <h2>Income Details ({{ default_fy }})</h2>
+        <p>Summary of your saved taxpayer information and entered income components. No tax amounts are calculated yet.</p>
+    </div>
+
+    {% if income_record %}
+    <div class="panel-card">
+        <div class="summary-kpis">
+            <div class="kpi-card">
+                <span class="kpi-label">Financial Year</span>
+                <span class="kpi-value">{{ income_record.financial_year }}</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Employment Type</span>
+                <span class="kpi-value">{{ income_record.employment_type }}</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Total Salary Components</span>
+                <span class="kpi-value">{{ income_record.total_salary_components | format_inr }}</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">Total Other Income</span>
+                <span class="kpi-value">{{ income_record.total_other_income | format_inr }}</span>
+            </div>
+        </div>
+
+        <div class="dashboard-income-footer">
+            <div class="dashboard-status-row">
+                <span class="status-pill status-ready">{{ income_record.completion_status }}</span>
+                <span class="field-hint">
+                    Capital Gains tracked separately: <strong>{{ income_record.capital_gains | format_inr }}</strong>
+                    &middot; Last updated {{ income_record.updated_at.strftime('%d %b %Y') }}
+                </span>
+            </div>
+            <div class="form-actions">
+                <a href="{{ url_for('income.detail', record_id=income_record.id) }}" class="btn btn-secondary">View Saved Details</a>
+                <a href="{{ url_for('income.edit', record_id=income_record.id) }}" class="btn btn-primary">Edit Details</a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="status-panel">
+        <div>
+            <h3>No Income Details Saved Yet</h3>
+            <p class="status-subtitle">Add your personal info, employment type, salary components, and other income for {{ default_fy }}.</p>
+        </div>
+        <a href="{{ url_for('income.manage') }}" class="btn btn-primary">Enter Income Details</a>
+    </div>
+    {% endif %}
+</section>
+
+<section class="section">
+    <div class="section-header">
+        <h2>Reports and Analytics</h2>
+        <p>Explore verified summaries, visual breakdowns, and downloadable FY 2025&ndash;26 PDF reports.</p>
+    </div>
+    <div class="card-grid">
+        <a href="{{ url_for('reports.summary') }}" class="card card-link">
+            <h3>Tax Summary</h3>
+            <p>Full Old and New Regime calculation breakdowns including rebates, surcharge, and cess.</p>
+            <span class="status-pill status-ready">Open Summary &rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.comparison') }}" class="card card-link">
+            <h3>Regime Comparison</h3>
+            <p>Visual comparison charts and explanation of the lower-tax option for your inputs.</p>
+            <span class="status-pill status-ready">Compare Regimes &rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.income_analytics') }}" class="card card-link">
+            <h3>Income Analytics</h3>
+            <p>Distribution across salary, interest, dividend, rental, and separate capital gains.</p>
+            <span class="status-pill status-ready">View Income &rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.deduction_analytics') }}" class="card card-link">
+            <h3>Deduction Analytics</h3>
+            <p>Section-wise progress bars and remaining capacity for 80C, 80D, NPS, 24(b), and HRA.</p>
+            <span class="status-pill status-ready">View Deductions &rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.savings_analytics') }}" class="card card-link">
+            <h3>PDF Reports &amp; Savings</h3>
+            <p>Review deterministic tax-saving scenarios and export a branded PDF summary.</p>
+            <span class="status-pill status-ready">Tax-Saving View &rarr;</span>
+        </a>
+        <a href="{{ url_for('reports.history') }}" class="card card-link">
+            <h3>Report History</h3>
+            <p>Access, download, or remove previously generated PDF tax reports securely.</p>
+            <span class="status-pill status-ready">Open History &rarr;</span>
+        </a>
+    </div>
+</section>
+{% endblock %}

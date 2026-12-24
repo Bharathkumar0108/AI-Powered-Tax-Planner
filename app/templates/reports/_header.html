@@ -1,0 +1,23 @@
+<section class="page-header page-header-flex">
+    <div>
+        <span class="eyebrow eyebrow-light">{{ default_fy }} &middot; Reports &amp; Analytics</span>
+        <h1>{% block report_heading %}Tax Reports &amp; Analytics{% endblock %}</h1>
+        <p>Verified calculations, visual breakdowns, and downloadable PDF reports powered by the deterministic tax engine.</p>
+    </div>
+    <div class="form-actions">
+        <form method="post" action="{{ url_for('reports.generate_pdf') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sky">Generate PDF Report</button>
+        </form>
+        <a href="{{ url_for('tax.calculator') }}" class="btn btn-secondary">Tax Calculator</a>
+    </div>
+</section>
+
+<nav class="report-tabs" aria-label="Reports navigation">
+    <a href="{{ url_for('reports.summary') }}" class="report-tab {% if active_tab == 'summary' %}is-active{% endif %}">Tax Summary</a>
+    <a href="{{ url_for('reports.comparison') }}" class="report-tab {% if active_tab == 'comparison' %}is-active{% endif %}">Regime Comparison</a>
+    <a href="{{ url_for('reports.income_analytics') }}" class="report-tab {% if active_tab == 'income' %}is-active{% endif %}">Income Analytics</a>
+    <a href="{{ url_for('reports.deduction_analytics') }}" class="report-tab {% if active_tab == 'deductions' %}is-active{% endif %}">Deduction Analytics</a>
+    <a href="{{ url_for('reports.savings_analytics') }}" class="report-tab {% if active_tab == 'savings' %}is-active{% endif %}">Tax-Saving Analytics</a>
+    <a href="{{ url_for('reports.history') }}" class="report-tab {% if active_tab == 'history' %}is-active{% endif %}">Report History</a>
+</nav>
