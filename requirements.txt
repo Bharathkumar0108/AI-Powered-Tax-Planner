@@ -10,5 +10,5 @@ pypdf==7.4.2
 waitress==3.0.2
 # Optional Linux WSGI server (used by Procfile):
 gunicorn>=22.0; sys_platform != "win32"
-# Optional PostgreSQL driver (installed on Linux serverless/production hosts):
-psycopg2-binary>=2.9.9; sys_platform != "win32"
+# PostgreSQL driver for SQLAlchemy 2.1+ on Linux serverless/production hosts:
+psycopg[binary]>=3.2; sys_platform != "win32"
