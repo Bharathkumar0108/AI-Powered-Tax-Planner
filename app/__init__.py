@@ -87,7 +87,8 @@ def create_app(config_name: str | None = None) -> Flask:
     login_manager.login_view = "auth.login"
     login_manager.login_message = "Please log in to access this page."
     login_manager.login_message_category = "warning"
-    login_manager.session_protection = "strong"
+    # On serverless edge platforms client IPs can vary per hop; "basic" avoids false logouts.
+    login_manager.session_protection = "basic" if os.environ.get("VERCEL") else "strong"
 
     @login_manager.user_loader
     def load_user(user_id: str) -> User | None:

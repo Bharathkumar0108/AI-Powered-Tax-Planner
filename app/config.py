@@ -21,7 +21,11 @@ load_dotenv(BASE_DIR / ".env")
 
 
 def _resolve_database_uri() -> str:
-    raw_url = os.environ.get("DATABASE_URL")
+    raw_url = (
+        os.environ.get("DATABASE_URL")
+        or os.environ.get("POSTGRES_URL")
+        or os.environ.get("POSTGRES_URL_NON_POOLING")
+    )
     if not raw_url:
         return f"sqlite:///{(INSTANCE_DIR / 'tax_saving_assistant.db').as_posix()}"
     if raw_url.startswith("postgres://"):
@@ -35,6 +39,11 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = _resolve_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"pool_pre_ping": True, "pool_recycle": 300}
+        if SQLALCHEMY_DATABASE_URI.startswith("postgresql")
+        else {}
+    )
     DEBUG = False
     TESTING = False
     BEHIND_PROXY = os.environ.get(
